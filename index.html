@@ -601,6 +601,7 @@ function startPoll(){
     try{ await loadMonth(); if(S.tab==='log'){ const s=document.scrollingElement.scrollTop; render(); document.scrollingElement.scrollTop=s; } }catch(e){}
   },15000);
 }
+async function loadManager(){ await loadSettings(); await loadMonth(); }
 async function loadMonth(){
   const c=cycleRange(S.cycleOffset);
   const r=await auth({action:'list', from:c.from, to:c.to, scope:(S.screen==='manager'?'all':'mine')});
