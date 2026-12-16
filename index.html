@@ -115,7 +115,7 @@ const LS = { sess:'rh_sess_v1', queue:'rh_queue_v1', cur:'rh_current_v1', cfg:'r
 /* رابط الإدارة الافتراضي — مدمج في التطبيق عشان المختبر ما يلصقش حاجة */
 const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz22vNRG3Xq0uisjCftjeMb2WXqquBYiQ1YXmnmQlEBSfFF4AHLgN3QPA4iRY7ncZJ2Hg/exec';
 /* رقم النسخة — بيتغيّر مع كل تحديث، وبيظهر في الفوتر عشان تعرف كل واحد على أنهي نسخة */
-const APP_VERSION = '2026-12-16.2';
+const APP_VERSION = '2026-12-16.3';
 const S = {
   screen:'login', endpoint:DEFAULT_ENDPOINT, token:'', account:null, visits:[], holidays:[], accounts:[],
   settings:{}, current:null, queue:[], cycleOffset:0, tab:'log', poll:null, lastSync:'', busy:false,
@@ -787,7 +787,7 @@ async function exportExcel(){
 function openModal(html){
   const m=document.getElementById('modal');
   m.innerHTML='<div class="modal"><div class="box">'+html+'</div></div>';
-  m.querySelector('.modal').addEventListener('click',e=>{ if(e.target.classList.contains('modal')) m.innerHTML=''; });
+  if(!S.mustChange) m.querySelector('.modal').addEventListener('click',e=>{ if(e.target.classList.contains('modal')) m.innerHTML=''; });
   return m;
 }
 function copyText(t){
