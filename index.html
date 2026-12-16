@@ -115,7 +115,7 @@ const LS = { sess:'rh_sess_v1', queue:'rh_queue_v1', cur:'rh_current_v1', cfg:'r
 /* رابط الإدارة الافتراضي — مدمج في التطبيق عشان المختبر ما يلصقش حاجة */
 const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz22vNRG3Xq0uisjCftjeMb2WXqquBYiQ1YXmnmQlEBSfFF4AHLgN3QPA4iRY7ncZJ2Hg/exec';
 /* رقم النسخة — بيتغيّر مع كل تحديث، وبيظهر في الفوتر عشان تعرف كل واحد على أنهي نسخة */
-const APP_VERSION = '2026-12-16.1';
+const APP_VERSION = '2026-12-16.2';
 const S = {
   screen:'login', endpoint:DEFAULT_ENDPOINT, token:'', account:null, visits:[], holidays:[], accounts:[],
   settings:{}, current:null, queue:[], cycleOffset:0, tab:'log', poll:null, lastSync:'', busy:false,
@@ -189,6 +189,7 @@ function auth(params){
   params.token=S.token;
   return api(params).then(r=>{
     if(r && r.auth){ logout(true); throw new Error(r.error||'انتهت الجلسة'); }
+    if(r && r.mustChange){ S.mustChange=true; S.pendingBoot=true; render(); chpassModal(true); }
     return r;
   });
 }
@@ -590,6 +591,12 @@ async function doLogin(){
     S.screen = (r.account.role==='tester')?'tester':'manager';
     S.tab='log';
     toast('أهلاً '+r.account.name,'ok');
+    if(r.mustChange || r.account.mustChange){
+      S.mustChange=true; S.pendingBoot=true;
+      render();
+      chpassModal(true);
+      return;
+    }
     await boot();
   }catch(e){
     toast(e.message,'bad');
@@ -862,19 +869,28 @@ function accountModal(acc){
     };
   }
 }
-function chpassModal(){
-  const m=openModal(`<h3>تغيير كلمة المرور</h3>
+function chpassModal(forced){
+  const m=openModal(`<h3>${forced?'لازم تغيّر كلمة المرور':'تغيير كلمة المرور'}</h3>
+    ${forced?'<p class="muted" style="line-height:1.7">كلمة المرور اللي معاك دي مؤقتة، ومسموح بيها للدخول بس. عشان تحمي شغلك، لازم تكتب كلمة سر خاصة بك (8 حروف أو أرقام على الأقل) قبل ما تقدر تسجّل أي زيارة أو تفتح أي شاشة.</p>':''}
     <label>كلمة المرور الحالية</label><input type="password" id="opw" dir="ltr">
-    <label>كلمة المرور الجديدة</label><input type="password" id="npw" dir="ltr">
+    <label>كلمة المرور الجديدة</label><input type="password" id="npw" dir="ltr" placeholder="8 حروف أو أرقام على الأقل">
     <label>تأكيد كلمة المرور</label><input type="password" id="cpw" dir="ltr">
-    <div class="row2" style="margin-top:16px"><button class="btn ghost" id="pCancel">إلغاء</button><button class="btn" id="pSave">حفظ</button></div>`);
-  m.querySelector('#pCancel').onclick=()=>{ m.innerHTML=''; };
+    <div class="row2" style="margin-top:16px">${forced?'':'<button class="btn ghost" id="pCancel">إلغاء</button>'}<button class="btn" id="pSave">حفظ</button></div>
+    ${forced?'<div style="margin-top:10px"><button class="btn ghost" id="pOut">تسجيل الخروج</button></div>':''}`);
+  if(forced){
+    const out=m.querySelector('#pOut'); if(out) out.onclick=()=>{ logout(); };
+  } else {
+    m.querySelector('#pCancel').onclick=()=>{ m.innerHTML=''; };
+  }
   m.querySelector('#pSave').onclick=async()=>{
     const o=m.querySelector('#opw').value, n=m.querySelector('#npw').value, c=m.querySelector('#cpw').value;
     if(n!==c){ toast('كلمتين المرور مش متطابقين','bad'); return; }
-    if(n.length<6){ toast('كلمة المرور قصيرة','bad'); return; }
+    if(n.length<8){ toast('كلمة المرور الجديدة لازم تكون 8 حروف أو أرقام على الأقل','bad'); return; }
     try{ const r=await auth({action:'chpass', oldPassword:o, newPassword:n}); if(!r.ok) throw new Error(r.error);
-      m.innerHTML=''; toast('تم تغيير كلمة المرور','ok');
+      m.innerHTML=''; S.mustChange=false;
+      if(S.account) S.account.mustChange=false;
+      toast('تم تغيير كلمة المرور','ok');
+      if(S.pendingBoot){ S.pendingBoot=false; await boot(); }
     }catch(e){ toast(e.message,'bad'); }
   };
 }
