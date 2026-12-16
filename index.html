@@ -105,6 +105,7 @@ footer a{color:var(--green-2);font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
+<style>.ver{opacity:.55;font-size:12px;margin-top:6px;letter-spacing:.3px}</style>
 <div id="toasts"></div>
 <div id="modal"></div>
 <div id="app"></div>
@@ -113,6 +114,8 @@ footer a{color:var(--green-2);font-weight:700;text-decoration:none}
 const LS = { sess:'rh_sess_v1', queue:'rh_queue_v1', cur:'rh_current_v1', cfg:'rh_cfg_v1' };
 /* رابط الإدارة الافتراضي — مدمج في التطبيق عشان المختبر ما يلصقش حاجة */
 const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz22vNRG3Xq0uisjCftjeMb2WXqquBYiQ1YXmnmQlEBSfFF4AHLgN3QPA4iRY7ncZJ2Hg/exec';
+/* رقم النسخة — بيتغيّر مع كل تحديث، وبيظهر في الفوتر عشان تعرف كل واحد على أنهي نسخة */
+const APP_VERSION = '2026-12-16.1';
 const S = {
   screen:'login', endpoint:DEFAULT_ENDPOINT, token:'', account:null, visits:[], holidays:[], accounts:[],
   settings:{}, current:null, queue:[], cycleOffset:0, tab:'log', poll:null, lastSync:'', busy:false,
@@ -292,7 +295,8 @@ function renderLogin(){
       <p class="muted center" style="margin-top:12px">لو المزامنة مش شغالة، اتأكد إن الرابط صح وإن النت موجود.</p>
     </div>
     <footer>تم التصميم من خلال م: أحمد ياسر — مدخل بيانات محافظة الجيزة<br>
-      <a href="tel:01100282103">01100282103</a> · <a href="tel:01030407763">01030407763</a></footer>
+      <a href="tel:01100282103">01100282103</a> · <a href="tel:01030407763">01030407763</a>
+      <div class="ver">النسخة ${APP_VERSION}</div></footer>
   </div>`;
 }
 function logoSvg(){
@@ -448,7 +452,7 @@ function visitsTable(list, isManager){
 }
 function footerHtml(){
   return `<footer>تم التصميم من خلال م: أحمد ياسر — مدخل بيانات محافظة الجيزة<br>
-    <a href="tel:01100282103">01100282103</a> · <a href="tel:01030407763">01030407763</a></footer>`;
+    <a href="tel:01100282103">01100282103</a> · <a href="tel:01030407763">01030407763</a><div class="ver">النسخة ${APP_VERSION}</div></footer>`;
 }
 </script>
 <script>
@@ -1027,7 +1031,21 @@ async function init(){
   }
   window.addEventListener('online',()=>{ toast('النت رجع — جارٍ المزامنة','ok'); syncQueue().then(()=>{ if(S.screen==='tester') loadMonth(); }); });
   window.addEventListener('offline',()=>{ toast('النت قطع — الحفظ على التليفون','bad'); });
-  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').then(r=>{ try{ r.update(); }catch(e){} }).catch(()=>{});
+  }
+  /* فحص نسخة جديدة عند كل فتح: لو فيه أحدث، الصفحة بتعمل تحديث لوحدها مرة واحدة */
+  (async function checkVersion(){
+    try{
+      const r=await fetch('version.json?t='+Date.now(), {cache:'no-store'});
+      if(!r.ok) return;
+      const d=await r.json();
+      if(d && d.version && d.version!==APP_VERSION && !sessionStorage.getItem('rh_reloaded')){
+        sessionStorage.setItem('rh_reloaded','1');
+        location.reload();
+      }
+    }catch(e){}
+  })();
 }
 init();
 </script>
