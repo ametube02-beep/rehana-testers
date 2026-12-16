@@ -111,8 +111,10 @@ footer a{color:var(--green-2);font-weight:700;text-decoration:none}
 <script>
 /* ================= الحالة ================= */
 const LS = { sess:'rh_sess_v1', queue:'rh_queue_v1', cur:'rh_current_v1', cfg:'rh_cfg_v1' };
+/* رابط الإدارة الافتراضي — مدمج في التطبيق عشان المختبر ما يلصقش حاجة */
+const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz22vNRG3Xq0uisjCftjeMb2WXqquBYiQ1YXmnmQlEBSfFF4AHLgN3QPA4iRY7ncZJ2Hg/exec';
 const S = {
-  screen:'login', endpoint:'', token:'', account:null, visits:[], holidays:[], accounts:[],
+  screen:'login', endpoint:DEFAULT_ENDPOINT, token:'', account:null, visits:[], holidays:[], accounts:[],
   settings:{}, current:null, queue:[], cycleOffset:0, tab:'log', poll:null, lastSync:'', busy:false,
   filterUser:'', email:''
 };
@@ -167,7 +169,7 @@ function cycleLabel(c){ return fmtDateAr(c.from)+' – '+fmtDateAr(c.to)+' '+c.t
 /* ================= الاتصال ================= */
 function api(params){
   return new Promise((resolve,reject)=>{
-    if(!S.endpoint) return reject(new Error('رابط شيت الإدارة مش متسجل'));
+    if(!S.endpoint) S.endpoint = DEFAULT_ENDPOINT;
     const cb='rhcb'+Math.random().toString(36).slice(2);
     const qs=Object.keys(params).map(k=>k+'='+encodeURIComponent(params[k]==null?'':params[k])).join('&');
     const s=document.createElement('script');
@@ -254,7 +256,7 @@ function parseInvite(text){
 }
 function renderLogin(){
   const c=load(LS.cfg,{});
-  const ep=S.endpoint||c.endpoint||'';
+  const ep=S.endpoint||c.endpoint||DEFAULT_ENDPOINT;
   return `
   <div class="topbar"><div class="pat"></div>
     <div class="row">
@@ -273,7 +275,7 @@ function renderLogin(){
         <button class="btn" id="btnClip">لصق من الحافظة</button>
       </div>
       <div class="hr"></div>
-      <label>رابط شيت الإدارة</label>
+      <label>رابط شيت الإدارة <span class="muted">— جاهز، مش محتاج تغيّره</span></label>
       <input type="text" id="ep" value="${esc(ep)}" placeholder="https://script.google.com/macros/s/…/exec" dir="ltr">
       <label>اسم المستخدم</label>
       <input type="text" id="user" dir="ltr" autocomplete="username">
@@ -568,11 +570,12 @@ function tabSettings(){
 
 /* ================= أكشنز ================= */
 async function doLogin(){
-  const ep=document.getElementById('ep').value.trim();
+  let ep=document.getElementById('ep').value.trim();
   const u=document.getElementById('user').value.trim();
   const p=document.getElementById('pass').value;
   const role=document.getElementById('role').value;
-  if(!ep||!u||!p){ toast('كمّل الرابط واسم المستخدم وكلمة المرور','bad'); return; }
+  if(!ep) ep=DEFAULT_ENDPOINT;
+  if(!u||!p){ toast('اكتب اسم المستخدم وكلمة المرور','bad'); return; }
   S.endpoint=ep;
   const btn=document.getElementById('btnLogin');
   btn.disabled=true; btn.innerHTML='<span class="spin"></span> جارٍ الدخول…';
@@ -922,7 +925,7 @@ function wire(){
       if(o.endpoint) $('ep').value=o.endpoint;
       if(o.username) $('user').value=o.username;
       if(o.password) $('pass').value=o.password;
-      if(o.endpoint&&o.username&&o.password) toast('تم ملء البيانات — اضغط تسجيل الدخول','ok');
+      if(o.username&&o.password) toast('تم ملء البيانات — اضغط تسجيل الدخول','ok');
       else toast('مش لاقي كل البيانات في الرسالة — كمّلها بالإيد','bad');
     };
     $('btnClip').onclick=async()=>{
