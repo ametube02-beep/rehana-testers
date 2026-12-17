@@ -1,6 +1,6 @@
 /* مختبري ريحانة المدينة — service worker
    الهدف: أي تحديث يوصل لكل الأجهزة أول ما يفتحوا التطبيق، بدون إعادة تثبيت. */
-const CACHE = 'rh-testers-v3';
+const CACHE = 'rh-testers-v4';
 const ASSETS = ['./manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
