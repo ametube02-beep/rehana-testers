@@ -115,7 +115,7 @@ const LS = { sess:'rh_sess_v1', queue:'rh_queue_v1', cur:'rh_current_v1', cfg:'r
 /* رابط الإدارة الافتراضي — مدمج في التطبيق عشان المختبر ما يلصقش حاجة */
 const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz22vNRG3Xq0uisjCftjeMb2WXqquBYiQ1YXmnmQlEBSfFF4AHLgN3QPA4iRY7ncZJ2Hg/exec';
 /* رقم النسخة — بيتغيّر مع كل تحديث، وبيظهر في الفوتر عشان تعرف كل واحد على أنهي نسخة */
-const APP_VERSION = '2026-12-16.3';
+const APP_VERSION = '2026-12-16.4';
 const S = {
   screen:'login', endpoint:DEFAULT_ENDPOINT, token:'', account:null, visits:[], holidays:[], accounts:[],
   settings:{}, current:null, queue:[], cycleOffset:0, tab:'log', poll:null, lastSync:'', busy:false,
@@ -875,6 +875,7 @@ function chpassModal(forced){
     <label>كلمة المرور الحالية</label><input type="password" id="opw" dir="ltr">
     <label>كلمة المرور الجديدة</label><input type="password" id="npw" dir="ltr" placeholder="8 حروف أو أرقام على الأقل">
     <label>تأكيد كلمة المرور</label><input type="password" id="cpw" dir="ltr">
+    ${(forced && S.account && S.account.role==='admin')?'<label>كود الاستلام</label><input type="text" id="bcode" dir="ltr" placeholder="من ورقة الإعدادات في الشيت"><p class="muted" style="line-height:1.7">أول مرة تستلم حساب المدير لازم تكتب كود الاستلام الموجود في ورقة «الإعدادات» في الشيت. الكود ده بيقفل بعد أول استلام.</p>':''}
     <div class="row2" style="margin-top:16px">${forced?'':'<button class="btn ghost" id="pCancel">إلغاء</button>'}<button class="btn" id="pSave">حفظ</button></div>
     ${forced?'<div style="margin-top:10px"><button class="btn ghost" id="pOut">تسجيل الخروج</button></div>':''}`);
   if(forced){
@@ -886,7 +887,8 @@ function chpassModal(forced){
     const o=m.querySelector('#opw').value, n=m.querySelector('#npw').value, c=m.querySelector('#cpw').value;
     if(n!==c){ toast('كلمتين المرور مش متطابقين','bad'); return; }
     if(n.length<8){ toast('كلمة المرور الجديدة لازم تكون 8 حروف أو أرقام على الأقل','bad'); return; }
-    try{ const r=await auth({action:'chpass', oldPassword:o, newPassword:n}); if(!r.ok) throw new Error(r.error);
+    const bc=m.querySelector('#bcode'); const code=bc?bc.value:'';
+    try{ const r=await auth({action:'chpass', oldPassword:o, newPassword:n, code:code}); if(!r.ok) throw new Error(r.error);
       m.innerHTML=''; S.mustChange=false;
       if(S.account) S.account.mustChange=false;
       toast('تم تغيير كلمة المرور','ok');
